@@ -503,20 +503,6 @@ html.page-map-root body {
   background: rgba(255, 255, 255, 0.15);
 }
 
-.topbar-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #ec4899, #8b5cf6);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.8rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
 /* === Stream hero (meest recente vlog) === */
 .stream-hero {
   position: relative;
