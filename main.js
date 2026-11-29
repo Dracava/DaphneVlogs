@@ -1419,10 +1419,47 @@ function youtubeVideoId(vlog) {
   }
 }
 
-function youtubeThumbUrl(vlog) {
+function youtubeThumbUrl(vlog, file = 'hqdefault.jpg') {
   const id = youtubeVideoId(vlog);
   if (!id) return null;
-  return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+  return `https://i.ytimg.com/vi/${id}/${file}`;
+}
+
+function youtubeHeroThumbUrls(vlog) {
+  const id = youtubeVideoId(vlog);
+  if (!id) return [];
+  return [
+    `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`,
+    `https://i.ytimg.com/vi/${id}/sddefault.jpg`,
+    `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+  ];
+}
+
+function setHeroBackground(el, vlog) {
+  const urls = youtubeHeroThumbUrls(vlog);
+  if (!el || !urls.length) return;
+  el.style.backgroundImage = `url(${urls[urls.length - 1]})`;
+
+  let i = 0;
+  const tryNext = () => {
+    if (i >= urls.length) return;
+    const url = urls[i];
+    const probe = new Image();
+    probe.onload = () => {
+      if (probe.naturalWidth >= 400) {
+        el.style.backgroundImage = `url(${url})`;
+        return;
+      }
+      i += 1;
+      tryNext();
+    };
+    probe.onerror = () => {
+      i += 1;
+      tryNext();
+    };
+    probe.src = url;
+  };
+  tryNext();
 }
 
 function youtubeEmbedUrl(vlog) {
@@ -1954,8 +1991,7 @@ function renderFeaturedHero() {
     return;
   }
 
-  const thumb = youtubeThumbUrl(vlog);
-  if (thumb) bg.style.backgroundImage = `url(${thumb})`;
+  setHeroBackground(bg, vlog);
   titleEl.textContent = vlog.title.toUpperCase();
   metaEl.textContent = `${getVlogCountryDisplay(vlog)} · ${vlog.year}`;
 
