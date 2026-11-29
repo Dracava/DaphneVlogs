@@ -22,17 +22,36 @@ body {
   overflow-x: hidden;
 }
 
+html.page-map-root,
+html.page-map-root body {
+  overflow: hidden;
+  height: 100%;
+  height: 100dvh;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
 .page-map {
   background: #000000;
   overflow: hidden;
-  height: 100vh;
+  height: 100%;
+  height: 100dvh;
   position: fixed;
+  inset: 0;
   width: 100%;
+  touch-action: none;
 }
 
 .page-map .app {
   overflow: hidden;
   height: 100%;
+  touch-action: none;
+}
+
+.page-map .main {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* === App layout === */
@@ -1104,11 +1123,16 @@ body {
 
 .world-section--full {
   padding: 0;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .world-section--full .world-layout {
   position: relative;
-  height: calc(100vh - 3.5rem);
+  height: 100%;
+  overflow: hidden;
 }
 
 .world-section--full .world-section-header {
@@ -1128,6 +1152,7 @@ body {
 .world-section--full #globe-container {
   height: 100%;
   border-radius: 0;
+  touch-action: none;
 }
 
 .world-section-header {
@@ -1170,6 +1195,7 @@ body {
     position: relative;
     flex: 0 0 400px;
     max-width: 400px;
+    max-height: none;
     z-index: 5;
     height: 100%;
     display: flex;
@@ -1177,6 +1203,12 @@ body {
     transform: translateX(110%);
     opacity: 0;
     pointer-events: none;
+    background: transparent;
+    border-radius: 0;
+    border-top: none;
+    box-shadow: none;
+    padding-bottom: 0;
+    overflow: visible;
     transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease-out;
   }
 
@@ -1191,7 +1223,7 @@ body {
     pointer-events: none;
   }
 
-  .world-section--full .world-sheet-handle {
+  .world-section--full .world-sheet-toggle {
     display: none;
   }
 
@@ -1199,6 +1231,8 @@ body {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
+    background: #111827;
+    padding: 0.75rem 0.9rem 1rem;
     border-radius: 1.2rem;
     border-top: none;
     border-left: 1px solid rgba(31, 41, 55, 0.9);
@@ -1241,12 +1275,21 @@ body {
   right: 0;
   bottom: 0;
   z-index: 35;
-  transform: translateY(110%);
-  opacity: 0;
-  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  max-height: min(62vh, 34rem);
+  transform: translateY(calc(100% - 3.25rem));
+  opacity: 1;
+  pointer-events: auto;
+  background: #111827;
+  border-radius: 1.2rem 1.2rem 0 0;
+  border-top: 1px solid rgba(31, 41, 55, 0.9);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
   transition:
-    transform 0.55s cubic-bezier(0.22, 1.05, 0.38, 1),
-    opacity 0.4s ease-out;
+    transform 0.45s cubic-bezier(0.22, 1.05, 0.38, 1),
+    opacity 0.35s ease-out;
 }
 
 .world-sheet--dragging {
@@ -1255,36 +1298,46 @@ body {
 
 .world-sheet.is-open {
   transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
-  touch-action: pan-y;
+}
+
+.world-sheet-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 3.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(148, 163, 184, 0.95);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.world-sheet-chevron {
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.22, 1.05, 0.38, 1);
+}
+
+.world-sheet.is-open .world-sheet-chevron {
+  transform: rotate(180deg);
 }
 
 .world-sheet-inner {
-  background: #111827;
-  border-radius: 1.2rem 1.2rem 0 0;
-  padding: 0.75rem 0.9rem 1rem;
-  border-top: 1px solid rgba(31, 41, 55, 0.9);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.7);
+  flex: 1;
+  min-height: 0;
+  background: transparent;
+  border-radius: 0;
+  padding: 0 0.9rem 1rem;
+  border-top: none;
+  box-shadow: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   overscroll-behavior: contain;
-}
-
-@media (max-width: 767px) {
-  .world-sheet-inner {
-    max-height: 60vh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-  }
-}
-
-.world-sheet-handle {
-  width: 44px;
-  height: 5px;
-  border-radius: 9999px;
-  background: rgba(148, 163, 184, 0.7);
-  margin: 0 auto 0.35rem;
 }
 
 .world-vlogs-header {
@@ -1376,7 +1429,7 @@ body {
 
 @media (min-width: 768px) {
   .world-section--full .world-layout {
-    height: calc(100vh - 4rem);
+    height: 100%;
   }
 }
 

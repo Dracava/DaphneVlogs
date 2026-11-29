@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="page-map-root">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Map – DaphneVlogs</title>
   <link rel="icon" type="image/png" href="images/Logo DV.png">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -42,7 +42,11 @@
           <div id="globe-container"></div>
           <!-- Dashboard met vlogs rechts (desktop) / onderin (mobile) -->
           <aside id="world-sheet" class="world-sheet" aria-hidden="true">
-            <div id="world-sheet-handle" class="world-sheet-handle"></div>
+            <button type="button" id="world-sheet-handle" class="world-sheet-toggle" aria-expanded="false" aria-label="Show country vlogs">
+              <svg class="world-sheet-chevron" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 14l6-6 6 6"/>
+              </svg>
+            </button>
             <div class="world-sheet-inner">
               <div class="world-vlogs-header">
                 <div>
@@ -118,7 +122,7 @@
   </div>
 
   <script src="site-gate.js"></script>
-  <script type="module" src="main.js?v=26"></script>
+  <script type="module" src="main.js?v=28"></script>
 </body>
 </html>
 

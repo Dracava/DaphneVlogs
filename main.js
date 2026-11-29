@@ -1374,7 +1374,6 @@ let playerOverlay = null;
 let playerFrame = null;
 let playerTitle = null;
 let worldSheet = null;
-let worldSheetDrag = null;
 let countriesWithVlogs = null;
 
 function getCountriesWithVlogs() {
@@ -2219,8 +2218,21 @@ async function initGlobe() {
   const controls = typeof globeInstance.controls === 'function'
     ? globeInstance.controls()
     : globeInstance.controls;
-  if (controls) controls.autoRotate = false;
+  if (controls) {
+    controls.autoRotate = false;
+    controls.enableZoom = true;
+    controls.enablePan = false;
+  }
   globeInstance.pointOfView({ lat: 48, lng: 10, altitude: 2.2 }, 0);
+
+  const resizeGlobe = () => {
+    const el = document.getElementById('globe-container');
+    if (!el || !globeInstance) return;
+    globeInstance.width(el.clientWidth);
+    globeInstance.height(el.clientHeight);
+  };
+  window.addEventListener('resize', resizeGlobe);
+  resizeGlobe();
 
   // Als er een country-parameter in de URL staat (bijv. vanuit DaphneVlogs),
   // selecteer dat land direct op de kaart.
@@ -2231,21 +2243,35 @@ async function initGlobe() {
   }
 }
 
+function isMobileWorldSheet() {
+  return window.matchMedia('(max-width: 767px)').matches;
+}
+
+function updateWorldSheetToggle(isOpen) {
+  const toggle = document.getElementById('world-sheet-handle');
+  if (!toggle) return;
+  toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  toggle.setAttribute('aria-label', isOpen ? 'Hide country vlogs' : 'Show country vlogs');
+}
+
 function openWorldSheet() {
   if (!worldSheet) return;
   worldSheet.classList.add('is-open');
   worldSheet.setAttribute('aria-hidden', 'false');
+  updateWorldSheetToggle(true);
+}
+
+function closeWorldSheet() {
+  if (!worldSheet) return;
+  worldSheet.classList.remove('is-open');
+  worldSheet.setAttribute('aria-hidden', isMobileWorldSheet() ? 'false' : 'true');
+  updateWorldSheetToggle(false);
 }
 
 function toggleWorldSheet() {
   if (!worldSheet) return;
-  const isOpen = worldSheet.classList.contains('is-open');
-  if (isOpen) {
-    worldSheet.classList.remove('is-open');
-    worldSheet.setAttribute('aria-hidden', 'true');
-  } else {
-    openWorldSheet();
-  }
+  if (worldSheet.classList.contains('is-open')) closeWorldSheet();
+  else openWorldSheet();
 }
 
 function initSearch() {
@@ -2473,60 +2499,35 @@ function initWorldSheet() {
   const handle = document.getElementById('world-sheet-handle');
   if (!worldSheet) return;
 
-  if (handle) {
-    // Desktop: klik om open/dicht te klappen
-    handle.addEventListener('click', toggleWorldSheet);
-
-    // Mobile: sheet met de hand omhoog/omlaag slepen
-    handle.addEventListener('touchstart', (e) => {
-      if (!worldSheet || !worldSheet.classList.contains('is-open')) return;
-      // Alleen op kleinere schermen dragged sheet gebruiken
-      if (!window.matchMedia || !window.matchMedia('(max-width: 767px)').matches) return;
-      const touch = e.touches && e.touches[0];
-      if (!touch) return;
-      e.preventDefault();
-      worldSheetDrag = {
-        active: true,
-        startY: touch.clientY,
-        currentTranslate: 0,
-      };
-      worldSheet.classList.add('world-sheet--dragging');
-    }, { passive: false });
+  if (isMobileWorldSheet()) {
+    worldSheet.setAttribute('aria-hidden', 'false');
   }
+  updateWorldSheetToggle(worldSheet.classList.contains('is-open'));
 
-  function onWorldSheetTouchMove(e) {
-    if (!worldSheetDrag || !worldSheetDrag.active || !worldSheet) return;
-    const touch = e.touches && e.touches[0];
-    if (!touch) return;
-    const deltaY = touch.clientY - worldSheetDrag.startY;
-    const vh = window.innerHeight || 1;
-    let translate = (deltaY / vh) * 100; // van 0% (open) naar max 110% (dicht)
-    if (translate < 0) translate = 0;
-    if (translate > 110) translate = 110;
-    worldSheetDrag.currentTranslate = translate;
-    worldSheet.style.transform = `translateY(${translate}%)`;
+  handle?.addEventListener('click', (e) => {
     e.preventDefault();
-  }
+    toggleWorldSheet();
+  });
 
-  function onWorldSheetTouchEnd() {
-    if (!worldSheetDrag || !worldSheetDrag.active || !worldSheet) return;
-    const translate = worldSheetDrag.currentTranslate || 0;
-    worldSheet.classList.remove('world-sheet--dragging');
-    worldSheet.style.transform = '';
-    worldSheetDrag = null;
+  const mapPage = document.body.classList.contains('page-map');
+  if (!mapPage) return;
 
-    // Bij meer dan ~40% naar beneden: sluiten, anders open laten
-    if (translate > 40) {
-      worldSheet.classList.remove('is-open');
-      worldSheet.setAttribute('aria-hidden', 'true');
-    } else {
-      openWorldSheet();
+  const allowTouchScroll = (target) =>
+    target.closest('#globe-container, .world-sheet-inner, .search-overlay.is-open, .player-overlay.is-open');
+
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1 && !e.target.closest('#globe-container')) {
+      e.preventDefault();
+      return;
     }
-  }
+    if (!allowTouchScroll(e.target)) e.preventDefault();
+  }, { passive: false });
 
-  document.addEventListener('touchmove', onWorldSheetTouchMove, { passive: false });
-  document.addEventListener('touchend', onWorldSheetTouchEnd);
-  document.addEventListener('touchcancel', onWorldSheetTouchEnd);
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) => {
+    document.addEventListener(type, (e) => {
+      if (!e.target.closest('#globe-container')) e.preventDefault();
+    });
+  });
 }
 
 const HORIZONTAL_ROW_SCROLLER_SEL = '.stream-mylist-scroller, .stream-row-scroller';
