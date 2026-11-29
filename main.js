@@ -1438,7 +1438,7 @@ function youtubeHeroThumbUrls(vlog) {
 function setHeroBackground(el, vlog) {
   const urls = youtubeHeroThumbUrls(vlog);
   if (!el || !urls.length) return;
-  el.style.backgroundImage = `url(${urls[urls.length - 1]})`;
+  el.src = urls[urls.length - 1];
 
   let i = 0;
   const tryNext = () => {
@@ -1447,7 +1447,7 @@ function setHeroBackground(el, vlog) {
     const probe = new Image();
     probe.onload = () => {
       if (probe.naturalWidth >= 400) {
-        el.style.backgroundImage = `url(${url})`;
+        el.src = url;
         return;
       }
       i += 1;
