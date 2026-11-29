@@ -16,7 +16,8 @@ const GLOBE_CONFIG = {
   polygonAltitudeHighlight: 0.04,
 };
 
-const GEOJSON_URL = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson';
+const GEOJSON_URL = 'data/countries.geojson';
+const GLOBE_SCRIPT_URLS = ['vendor/three.min.js', 'vendor/globe.gl.min.js'];
 
 // Pins on the globe (place name, lat, lng)
 const GLOBE_PINS = [
@@ -2078,15 +2079,93 @@ function renderCountryVlogs(countryCode, countryNameFallback) {
   openWorldSheet();
 }
 
+function loadScript(src, ms = 15000) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[data-globe-src="${src}"]`);
+    if (existing) {
+      if (existing.dataset.loaded === '1') {
+        resolve();
+        return;
+      }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = false;
+    script.dataset.globeSrc = src;
+    const timer = setTimeout(() => reject(new Error(`Timed out loading ${src}`)), ms);
+    script.onload = () => {
+      clearTimeout(timer);
+      script.dataset.loaded = '1';
+      resolve();
+    };
+    script.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error(`Failed to load ${src}`));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+async function loadGlobeLibrary() {
+  if (typeof window.Globe === 'function') return window.Globe;
+  for (const src of GLOBE_SCRIPT_URLS) {
+    await loadScript(src);
+  }
+  if (typeof window.Globe !== 'function') {
+    throw new Error('Globe library did not expose a constructor');
+  }
+  return window.Globe;
+}
+
+function destroyGlobe() {
+  if (!globeInstance) return;
+  try {
+    globeInstance.renderer?.()?.dispose?.();
+    globeInstance._destructor?.();
+  } catch (e) {
+    // Ignore teardown errors so a retry can still start clean.
+  }
+  globeInstance = null;
+}
+
+function showGlobeError(container, err) {
+  console.error('Globe initialization failed:', err);
+  destroyGlobe();
+  if (!container) return;
+  container.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-family:sans-serif;text-align:center;padding:1rem;">
+      <div>
+        <p>The globe could not be loaded.</p>
+        <p style="font-size:0.875rem;margin-top:0.5rem;">Check your internet connection and try reloading the page.</p>
+        <button type="button" id="globe-retry-btn" class="btn-stream-play" style="margin-top:1rem;">Retry</button>
+      </div>
+    </div>
+  `;
+  const retryBtn = container.querySelector('#globe-retry-btn');
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      destroyGlobe();
+      container.innerHTML = '';
+      initGlobe().catch((retryErr) => showGlobeError(container, retryErr));
+    });
+  }
+}
+
 async function initGlobe() {
   const container = document.getElementById('globe-container');
   if (!container) return;
 
-  const { default: Globe } = await import('https://esm.sh/globe.gl@2.31.0');
-  const countries = await fetch(GEOJSON_URL).then((r) => r.json());
+  const Globe = await loadGlobeLibrary();
+  const geoRes = await fetch(GEOJSON_URL);
+  if (!geoRes.ok) throw new Error(`GeoJSON ${geoRes.status}`);
+  const countries = await geoRes.json();
   countriesData = countries.features.filter((d) => d.properties?.ISO_A2 !== 'AQ');
 
-  globeInstance = new Globe(container)
+  globeInstance = Globe()(container)
     .globeImageUrl(null)
     .bumpImageUrl(null)
     .backgroundImageUrl(null)
@@ -2102,7 +2181,10 @@ async function initGlobe() {
     .polygonSideColor(() => GLOBE_CONFIG.sideColor)
     .polygonStrokeColor(() => GLOBE_CONFIG.strokeColor)
     .polygonAltitude(GLOBE_CONFIG.polygonAltitude)
-    .polygonLabel(({ properties: p }) => (p ? (p.ADMIN || p.name || '') : ''))
+    .polygonLabel((d) => {
+      const p = d?.properties;
+      return p ? (p.ADMIN || p.name || '') : '';
+    })
     .onPolygonClick((d) => {
       if (!d) return;
       selectedCountry = d;
@@ -2134,7 +2216,10 @@ async function initGlobe() {
     .pointColor(() => GLOBE_CONFIG.landHighlight)
     .pointLabel((d) => d.label || '');
 
-  globeInstance.controls().autoRotate = false;
+  const controls = typeof globeInstance.controls === 'function'
+    ? globeInstance.controls()
+    : globeInstance.controls;
+  if (controls) controls.autoRotate = false;
   globeInstance.pointOfView({ lat: 48, lng: 10, altitude: 2.2 }, 0);
 
   // Als er een country-parameter in de URL staat (bijv. vanuit DaphneVlogs),
@@ -2529,15 +2614,7 @@ function initStreamPage() {
     initHorizontalRowScroll();
   }
   initGlobe().catch((err) => {
-  console.error('Globe initialization failed:', err);
-  document.getElementById('globe-container').innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-family:sans-serif;text-align:center;padding:1rem;">
-      <div>
-        <p>The globe could not be loaded.</p>
-        <p style="font-size:0.875rem;margin-top:0.5rem;">Check your internet connection and try reloading the page.</p>
-      </div>
-    </div>
-  `;
+    showGlobeError(document.getElementById('globe-container'), err);
   });
 }
 
