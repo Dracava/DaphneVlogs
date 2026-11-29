@@ -165,6 +165,20 @@ const VLOGS = [
     description: 'A day trip to Giethoorn.'
   },
   {
+    id: 'vacation-2026-slovenia-italy',
+    title: 'Slovenia & Italy',
+    countryCode: 'si',
+    countryCodes: ['si', 'it'],
+    countryName: 'Slovenia & Italy',
+    dateRange: '7 July 2026 - 19 July 2026',
+    duration: '27:03',
+    url: 'https://youtu.be/2zg1ZFr7L6Y',
+    year: 2026,
+    isPopular: false,
+    isFavorite: false,
+    description: 'Summer vacation with my mother and brother to Slovenia: Bled and Ljubljana. Then by Flixbus to Trieste, Italy.'
+  },
+  {
     id: 'mixed-2026-winter',
     title: 'Winter 2026',
     countryCode: 'nl',
@@ -1750,6 +1764,7 @@ const COUNTRY_SEARCH_TERMS = {
   pl: 'poland polen',
   ua: 'ukraine oekraine oekraïne',
   lt: 'lithuania litouwen',
+  si: 'slovenia slovenië slovenie bled ljubljana trieste',
 };
 
 function filterVlogsBySearch(vlogs, { query, years, minDur, maxDur }) {
