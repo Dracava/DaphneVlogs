@@ -98,6 +98,20 @@ function getVlogCountryDisplay(vlog) {
 // VLOGS uit daphnevlogs_overzicht_v6.xlsx
 const VLOGS = [
   {
+    id: 'mixed-2026-kerst',
+    title: 'Kerst 2026',
+    countryCode: 'nl',
+    countryName: 'Nederland',
+    dateRange: '19 December 2026',
+    duration: '1:44',
+    url: 'https://youtu.be/YWs8sHb8Bnw',
+    year: 2026,
+    isPopular: false,
+    isFavorite: false,
+    categories: ['event', 'holiday'],
+    description: 'Eating Indonesian rijsttafel with my mother and her brothers.'
+  },
+  {
     id: 'vacation-2026-lithuania',
     title: 'Lithuania',
     countryCode: 'lt',
